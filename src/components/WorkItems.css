@@ -1,0 +1,114 @@
+.work-items .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+}
+
+.work-items-body {
+    padding: var(--space-md);
+}
+
+/* Mobile Card View */
+.work-items-mobile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-md);
+}
+
+.work-item-card {
+    background: var(--color-bg);
+    border-radius: var(--radius-md);
+    padding: var(--space-md);
+    border: 1px solid var(--color-border);
+}
+
+.work-item-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: var(--space-md);
+}
+
+.work-item-number {
+    font-weight: 600;
+    color: var(--color-primary);
+}
+
+.work-item-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-sm);
+}
+
+.amount-display {
+    padding: var(--space-sm) var(--space-md);
+    background: var(--color-bg-white);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    font-weight: 600;
+    color: var(--color-accent);
+}
+
+.mobile-grand-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--space-md);
+    background: linear-gradient(135deg, var(--color-accent) 0%, #059669 100%);
+    border-radius: var(--radius-md);
+    margin-top: var(--space-md);
+    color: white;
+}
+
+.grand-total-amount {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+}
+
+/* Desktop Table View */
+.work-items-desktop {
+    display: none;
+}
+
+.work-items-desktop input,
+.work-items-desktop select {
+    padding: var(--space-xs) var(--space-sm);
+    font-size: var(--font-size-sm);
+}
+
+.amount-cell {
+    font-weight: 600;
+    color: var(--color-accent);
+}
+
+.grand-total {
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    color: var(--color-accent);
+}
+
+tfoot tr {
+    background: var(--color-bg);
+}
+
+tfoot td {
+    padding: var(--space-md);
+    border-top: 2px solid var(--color-border);
+}
+
+/* Desktop breakpoint */
+@media (min-width: 768px) {
+    .work-items-mobile {
+        display: none;
+    }
+
+    .mobile-grand-total {
+        display: none;
+    }
+
+    .work-items-desktop {
+        display: block;
+    }
+}

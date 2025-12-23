@@ -1,0 +1,7 @@
+.client-details .card-body {
+    padding: var(--space-md);
+}
+
+.client-details input[required] {
+    border-left: 3px solid var(--color-primary);
+}
