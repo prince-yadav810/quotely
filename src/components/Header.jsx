@@ -1,51 +1,68 @@
-import { useState } from 'react';
-import { templates } from '../data/defaults';
-import { generateQuotationNumber, getTodayDate, downloadPDF, downloadHTML } from '../utils/export';
+import { downloadPDF, setPDFTitle } from '../utils/export';
 import './Header.css';
 
+const HEADER_COLORS = {
+    vikas: '#A6B1E1',
+    rudvik: '#A1E3F9'
+};
+
 export default function Header({
+    companies,
+    selectedCompanyId,
+    setSelectedCompanyId,
     quotationNumber,
     setQuotationNumber,
     date,
     setDate,
-    selectedTemplate,
-    setSelectedTemplate,
-    onNewQuotation,
-    onGenerateQuotation,
-    previewRef,
-    isGenerating
+    clientName,
+    workSummary,
+    companyShortName
 }) {
-    const [showSettings, setShowSettings] = useState(false);
-
-    const handleNewQuotation = () => {
-        if (confirm('Start a new quotation? Current data will be cleared.')) {
-            onNewQuotation();
-            setQuotationNumber(generateQuotationNumber());
-            setDate(getTodayDate());
-        }
-    };
+    const selectedCompany = companies.find(c => c.id === selectedCompanyId) || companies[0];
+    const headerColor = HEADER_COLORS[selectedCompanyId] || HEADER_COLORS.vikas;
 
     const handleDownloadPDF = () => {
-        downloadPDF();
-    };
-
-    const handleDownloadHTML = () => {
-        if (previewRef?.current) {
-            downloadHTML(previewRef.current, quotationNumber);
-        }
+        // Set document title for PDF filename with company short name
+        setPDFTitle(clientName, workSummary, companyShortName);
+        // Small delay to ensure title is set before print dialog
+        setTimeout(() => {
+            downloadPDF();
+        }, 100);
     };
 
     return (
-        <header className="header no-print">
+        <header
+            className="header no-print"
+            style={{ backgroundColor: headerColor }}
+        >
             <div className="header-container">
-                <div className="header-brand">
-                    <img src="/logo.jpg" alt="Vikas Fabrication Works" className="header-logo" />
-                    <span className="header-title">Quotation Generator</span>
-                </div>
+                {/* Branding Removed per user request */}
 
-                <div className="header-controls">
-                    {/* Quotation Number & Date */}
-                    <div className="header-meta">
+                {/* Controls Section */}
+                <div className="header-controls-wrapper">
+                    {/* Company Group: Logo + Selector */}
+                    <div className="company-group">
+                        <img
+                            src={selectedCompany.logo}
+                            alt={selectedCompany.name}
+                            className="company-logo-small"
+                        />
+                        <div className="company-selector">
+                            <select
+                                value={selectedCompanyId}
+                                onChange={(e) => setSelectedCompanyId(e.target.value)}
+                                className="company-dropdown"
+                            >
+                                {companies.map(company => (
+                                    <option key={company.id} value={company.id}>
+                                        {company.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div className="header-inputs">
                         <div className="meta-field">
                             <label>Quotation #</label>
                             <input
@@ -65,123 +82,30 @@ export default function Header({
                         </div>
                     </div>
 
-                    {/* Template Selector */}
-                    <div className="template-selector">
-                        <label>Template</label>
-                        <select
-                            value={selectedTemplate}
-                            onChange={(e) => setSelectedTemplate(e.target.value)}
+                    <div className="header-actions">
+                        <button
+                            className="btn btn-secondary"
+                            onClick={() => window.location.reload()}
+                            title="Refresh page"
                         >
-                            {templates.map(t => (
-                                <option key={t.id} value={t.id}>{t.name}</option>
-                            ))}
-                        </select>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M23 4v6h-6" />
+                                <path d="M1 20v-6h6" />
+                                <path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15" />
+                            </svg>
+                            <span>Refresh</span>
+                        </button>
+
+                        <button className="btn btn-primary" onClick={handleDownloadPDF}>
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                                <path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" />
+                            </svg>
+                            <span>Download PDF</span>
+                        </button>
                     </div>
                 </div>
-
-                {/* Action Buttons */}
-                <div className="header-actions">
-                    <button className="btn btn-secondary btn-sm" onClick={handleNewQuotation}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M12 5v14M5 12h14" />
-                        </svg>
-                        <span className="btn-text">New</span>
-                    </button>
-
-                    <button
-                        className="btn btn-success btn-sm"
-                        onClick={onGenerateQuotation}
-                        disabled={isGenerating}
-                    >
-                        {isGenerating ? (
-                            <>
-                                <span className="spinner"></span>
-                                <span className="btn-text">Generating...</span>
-                            </>
-                        ) : (
-                            <>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                    <path d="M9 12l2 2 4-4" />
-                                    <circle cx="12" cy="12" r="10" />
-                                </svg>
-                                <span className="btn-text">Generate</span>
-                            </>
-                        )}
-                    </button>
-
-                    <button className="btn btn-primary btn-sm" onClick={handleDownloadPDF}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                            <path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3" />
-                        </svg>
-                        <span className="btn-text">PDF</span>
-                    </button>
-
-                    <button className="btn btn-secondary btn-sm" onClick={handleDownloadHTML}>
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                            <path d="M14 2v6h6M10 12l-2 2 2 2M14 12l2 2-2 2" />
-                        </svg>
-                        <span className="btn-text">HTML</span>
-                    </button>
-
-                    <button
-                        className="btn btn-icon btn-secondary"
-                        onClick={() => setShowSettings(!showSettings)}
-                        title="Settings"
-                    >
-                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <circle cx="12" cy="12" r="3" />
-                            <path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83" />
-                        </svg>
-                    </button>
-                </div>
             </div>
-
-            {/* Settings Panel */}
-            {showSettings && (
-                <SettingsPanel onClose={() => setShowSettings(false)} />
-            )}
         </header>
-    );
-}
-
-function SettingsPanel({ onClose }) {
-    const [apiKey, setApiKey] = useState(localStorage.getItem('gemini_api_key') || '');
-
-    const handleSave = () => {
-        localStorage.setItem('gemini_api_key', apiKey);
-        alert('API key saved!');
-        onClose();
-    };
-
-    return (
-        <div className="settings-panel">
-            <div className="settings-header">
-                <h3>Settings</h3>
-                <button className="btn btn-icon" onClick={onClose}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M18 6L6 18M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <div className="settings-body">
-                <div className="form-group">
-                    <label className="form-label">Gemini API Key (for text improvement)</label>
-                    <input
-                        type="password"
-                        value={apiKey}
-                        onChange={(e) => setApiKey(e.target.value)}
-                        placeholder="Enter your Gemini API key"
-                    />
-                    <p className="text-xs text-secondary mt-sm">
-                        Get a free API key from <a href="https://makersuite.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a>
-                    </p>
-                </div>
-                <button className="btn btn-primary" onClick={handleSave}>
-                    Save Settings
-                </button>
-            </div>
-        </div>
     );
 }

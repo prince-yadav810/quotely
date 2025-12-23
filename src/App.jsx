@@ -1,199 +1,173 @@
 import { useState, useRef } from 'react';
 import Header from './components/Header';
-import CompanyDetails from './components/CompanyDetails';
 import ClientDetails from './components/ClientDetails';
 import WorkItems from './components/WorkItems';
 import NotesTerms from './components/NotesTerms';
 import GSTOptions from './components/GSTOptions';
 import Preview from './components/Preview';
-import { companyDefaults, defaultNotes, defaultTerms } from './data/defaults';
+import { companies, defaultCompanyId, defaultNotes, defaultTerms } from './data/defaults';
 import { generateQuotationNumber, getTodayDate } from './utils/export';
-import { enhanceAllText, getApiKey } from './utils/textCorrection';
+import { enhanceAllText, generateWorkSummary } from './utils/textCorrection';
 import './App.css';
 
+// Get API key from environment variable
+const GEMINI_API_KEY = import.meta.env.VITE_GEMINI_API_KEY || '';
+
 function App() {
-  // Quotation metadata
-  const [quotationNumber, setQuotationNumber] = useState(generateQuotationNumber());
-  const [date, setDate] = useState(getTodayDate());
-  const [selectedTemplate, setSelectedTemplate] = useState('modern');
+    // Quotation metadata
+    const [quotationNumber, setQuotationNumber] = useState(generateQuotationNumber());
+    const [date, setDate] = useState(getTodayDate());
 
-  // Company details (pre-filled)
-  const [company, setCompany] = useState({ ...companyDefaults });
+    // Company selection
+    const [selectedCompanyId, setSelectedCompanyId] = useState(defaultCompanyId);
+    const company = companies.find(c => c.id === selectedCompanyId) || companies[0];
 
-  // Client details
-  const [client, setClient] = useState({
-    name: '',
-    address: '',
-    state: '',
-    stateCode: '',
-    gst: '',
-    phone: ''
-  });
-
-  // Work items
-  const [workItems, setWorkItems] = useState([{
-    id: Date.now(),
-    description: '',
-    rate: '',
-    unit: 'sq.ft',
-    quantity: ''
-  }]);
-
-  // Notes & Terms
-  const [notes, setNotes] = useState([...defaultNotes]);
-  const [terms, setTerms] = useState([...defaultTerms]);
-
-  // GST options
-  const [gstOption, setGstOption] = useState('note');
-  const [gstPercentage, setGstPercentage] = useState(18);
-
-  // UI state
-  const [showPreview, setShowPreview] = useState(false);
-  const [isGenerating, setIsGenerating] = useState(false);
-
-  // Preview ref for PDF/HTML download
-  const previewRef = useRef(null);
-
-  // Reset form for new quotation
-  const handleNewQuotation = () => {
-    setCompany({ ...companyDefaults });
-    setClient({
-      name: '',
-      address: '',
-      state: '',
-      stateCode: '',
-      gst: '',
-      phone: ''
+    // Client details
+    const [client, setClient] = useState({
+        name: '',
+        address: '',
+        gst: '',
+        phone: ''
     });
-    setWorkItems([{
-      id: Date.now(),
-      description: '',
-      rate: '',
-      unit: 'sq.ft',
-      quantity: ''
+
+    // Show grand total toggle
+    const [showGrandTotal, setShowGrandTotal] = useState(true);
+
+    // Work items
+    const [workItems, setWorkItems] = useState([{
+        id: Date.now(),
+        description: '',
+        rate: '',
+        unit: 'sq.ft',
+        quantity: ''
     }]);
-    setNotes([...defaultNotes]);
-    setTerms([...defaultTerms]);
-    setGstOption('note');
-    setGstPercentage(18);
-  };
 
-  // Generate quotation with text enhancement
-  const handleGenerateQuotation = async () => {
-    setIsGenerating(true);
+    // Notes & Terms
+    const [notes, setNotes] = useState([...defaultNotes]);
+    const [terms, setTerms] = useState([...defaultTerms]);
 
-    try {
-      const apiKey = getApiKey();
+    // GST options
+    const [gstOption, setGstOption] = useState('note');
+    const [gstPercentage, setGstPercentage] = useState(18);
 
-      if (apiKey) {
-        // Enhance text with Gemini API
-        const dataToEnhance = {
-          workItems,
-          notes,
-          terms
-        };
+    // UI state
+    const [showPreview, setShowPreview] = useState(false);
+    const [isGenerating, setIsGenerating] = useState(false);
 
-        const enhanced = await enhanceAllText(dataToEnhance, apiKey);
+    // Store work summary for PDF filename
+    const [workSummary, setWorkSummary] = useState('');
 
-        setWorkItems(enhanced.workItems);
-        setNotes(enhanced.notes);
-        setTerms(enhanced.terms);
-      }
+    // Preview ref for PDF download
+    const previewRef = useRef(null);
 
-      // Show preview on mobile
-      setShowPreview(true);
-    } catch (error) {
-      console.error('Error generating quotation:', error);
-    } finally {
-      setIsGenerating(false);
-    }
-  };
+    // Generate quotation with text enhancement
+    const handleGenerateQuotation = async () => {
+        setIsGenerating(true);
 
-  // Data object for templates
-  const quotationData = {
-    company,
-    client,
-    workItems,
-    notes,
-    terms,
-    quotationNumber,
-    date,
-    gstOption,
-    gstPercentage
-  };
+        try {
+            if (GEMINI_API_KEY) {
+                // Enhance text with Gemini API
+                const dataToEnhance = {
+                    workItems,
+                    notes,
+                    terms
+                };
 
-  return (
-    <div className="app">
-      <Header
-        quotationNumber={quotationNumber}
-        setQuotationNumber={setQuotationNumber}
-        date={date}
-        setDate={setDate}
-        selectedTemplate={selectedTemplate}
-        setSelectedTemplate={setSelectedTemplate}
-        onNewQuotation={handleNewQuotation}
-        onGenerateQuotation={handleGenerateQuotation}
-        previewRef={previewRef}
-        isGenerating={isGenerating}
-      />
+                const enhanced = await enhanceAllText(dataToEnhance, GEMINI_API_KEY);
 
-      <main className="main-content">
-        {/* Form Section */}
-        <div className="form-section no-print">
-          <CompanyDetails company={company} setCompany={setCompany} />
-          <ClientDetails client={client} setClient={setClient} />
-          <WorkItems items={workItems} setItems={setWorkItems} />
-          <NotesTerms
-            notes={notes}
-            setNotes={setNotes}
-            terms={terms}
-            setTerms={setTerms}
-          />
-          <GSTOptions
-            gstOption={gstOption}
-            setGstOption={setGstOption}
-            gstPercentage={gstPercentage}
-            setGstPercentage={setGstPercentage}
-          />
+                setWorkItems(enhanced.workItems);
+                setNotes(enhanced.notes);
+                setTerms(enhanced.terms);
 
-          {/* Mobile Preview Button */}
-          <div className="mobile-actions">
-            <button
-              className="btn btn-success btn-lg"
-              onClick={handleGenerateQuotation}
-              disabled={isGenerating}
-            >
-              {isGenerating ? (
-                <>
-                  <span className="spinner"></span>
-                  Generating...
-                </>
-              ) : (
-                <>
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                  Generate & Preview
-                </>
-              )}
-            </button>
-          </div>
+                // Generate work summary for PDF filename
+                const descriptions = workItems.map(item => item.description).filter(d => d).join(', ');
+                if (descriptions) {
+                    const summary = await generateWorkSummary(descriptions, GEMINI_API_KEY);
+                    setWorkSummary(summary);
+                }
+            }
+
+            // Show preview on mobile
+            setShowPreview(true);
+        } catch (error) {
+            console.error('Error generating quotation:', error);
+            // Still show preview even if enhancement fails
+            setShowPreview(true);
+        } finally {
+            setIsGenerating(false);
+        }
+    };
+
+    // Data object for template
+    const quotationData = {
+        company,
+        client,
+        workItems,
+        notes,
+        terms,
+        quotationNumber,
+        date,
+        gstOption,
+        gstPercentage,
+        showGrandTotal,
+        workSummary
+    };
+
+    return (
+        <div className="app">
+            <Header
+                companies={companies}
+                selectedCompanyId={selectedCompanyId}
+                setSelectedCompanyId={setSelectedCompanyId}
+                quotationNumber={quotationNumber}
+                setQuotationNumber={setQuotationNumber}
+                date={date}
+                setDate={setDate}
+                onGenerateQuotation={handleGenerateQuotation}
+                isGenerating={isGenerating}
+                clientName={client.name}
+                workSummary={workSummary}
+                companyShortName={company.shortName}
+            />
+
+            <main className="main-content">
+                {/* Form Section */}
+                <div className="form-section no-print">
+                    <ClientDetails client={client} setClient={setClient} />
+                    <WorkItems
+                        items={workItems}
+                        setItems={setWorkItems}
+                        showGrandTotal={showGrandTotal}
+                        setShowGrandTotal={setShowGrandTotal}
+                    />
+                    <NotesTerms
+                        notes={notes}
+                        setNotes={setNotes}
+                        terms={terms}
+                        setTerms={setTerms}
+                    />
+                    <GSTOptions
+                        gstOption={gstOption}
+                        setGstOption={setGstOption}
+                        gstPercentage={gstPercentage}
+                        setGstPercentage={setGstPercentage}
+                    />
+
+                    {/* Mobile Actions removed - moved to Header */}
+                </div>
+
+                {/* Preview Section */}
+                <div className="preview-section">
+                    <Preview
+                        ref={previewRef}
+                        data={quotationData}
+                        showPreview={showPreview}
+                        onClose={() => setShowPreview(false)}
+                    />
+                </div>
+            </main>
         </div>
-
-        {/* Preview Section */}
-        <div className="preview-section">
-          <Preview
-            ref={previewRef}
-            data={quotationData}
-            selectedTemplate={selectedTemplate}
-            showPreview={showPreview}
-            onClose={() => setShowPreview(false)}
-          />
-        </div>
-      </main>
-    </div>
-  );
+    );
 }
 
 export default App;

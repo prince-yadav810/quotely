@@ -1,18 +1,8 @@
 import { forwardRef } from 'react';
 import ModernTemplate from '../templates/ModernTemplate';
-import CorporateTemplate from '../templates/CorporateTemplate';
-import MinimalTemplate from '../templates/MinimalTemplate';
 import './Preview.css';
 
-const Preview = forwardRef(function Preview({ data, selectedTemplate, showPreview, onClose }, ref) {
-    const templates = {
-        modern: ModernTemplate,
-        corporate: CorporateTemplate,
-        minimal: MinimalTemplate
-    };
-
-    const TemplateComponent = templates[selectedTemplate] || ModernTemplate;
-
+const Preview = forwardRef(function Preview({ data, showPreview, onClose }, ref) {
     return (
         <div className={`preview-container ${showPreview ? 'preview-fullscreen' : ''}`}>
             {showPreview && (
@@ -27,7 +17,7 @@ const Preview = forwardRef(function Preview({ data, selectedTemplate, showPrevie
                 </div>
             )}
             <div className="preview-content" ref={ref}>
-                <TemplateComponent data={data} />
+                <ModernTemplate data={data} />
             </div>
         </div>
     );

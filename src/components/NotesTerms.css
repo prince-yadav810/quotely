@@ -40,17 +40,90 @@
 .item-text {
     flex: 1;
     font-size: var(--font-size-sm);
+    word-break: break-word;
+    /* Ensure text wraps */
 }
 
-.item-actions {
+/* Three Dot Menu */
+.item-menu-container {
+    position: relative;
     display: flex;
-    gap: var(--space-xs);
-    opacity: 0;
-    transition: opacity var(--transition-fast);
+    align-items: center;
 }
 
-.list-item:hover .item-actions {
-    opacity: 1;
+.menu-trigger {
+    color: var(--color-text-light);
+    padding: 4px;
+    border-radius: 50%;
+    transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.menu-trigger:hover,
+.menu-trigger.active {
+    background-color: var(--color-bg-hover);
+    color: var(--color-primary);
+}
+
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    margin-top: 4px;
+    background: white;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    min-width: 140px;
+    z-index: 50;
+    overflow: hidden;
+    animation: fadeIn 0.1s ease-out;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+    color: var(--color-text);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color var(--transition-fast);
+}
+
+.dropdown-item:hover {
+    background-color: var(--color-bg-hover);
+}
+
+.dropdown-item svg {
+    color: var(--color-text-light);
+}
+
+.dropdown-item.text-danger {
+    color: #ef4444;
+}
+
+.dropdown-item.text-danger:hover {
+    background-color: #fef2f2;
+}
+
+.dropdown-item.text-danger svg {
+    color: #ef4444;
 }
 
 .edit-row {
@@ -66,6 +139,9 @@
     display: flex;
     gap: var(--space-sm);
     margin-top: var(--space-sm);
+    padding-right: var(--space-md);
+    /* Align + button with X button */
+    align-items: center;
 }
 
 .add-item-row input {
@@ -79,13 +155,5 @@
     }
 }
 
-@media (min-width: 768px) {
-    .notes-terms-body {
-        flex-direction: row;
-    }
-
-    .notes-section,
-    .terms-section {
-        flex: 1;
-    }
-}
+/* Desktop layout: keep stacked like mobile as requested */
+/* No media query needed for flex-direction row */

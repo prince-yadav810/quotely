@@ -1,17 +1,24 @@
 // Calculate row total
+// Returns null if quantity is not provided (so amount shows blank)
 export function calculateRowTotal(rate, quantity) {
     const r = parseFloat(rate) || 0;
-    const q = parseFloat(quantity) || 0;
+    const q = parseFloat(quantity);
 
     if (r === 0) return 0;
-    if (q === 0) return r; // Fixed rate (no quantity)
+    if (isNaN(q) || quantity === '' || quantity === null || quantity === undefined) {
+        return null; // No quantity - amount should be blank
+    }
+    if (q === 0) return 0;
     return r * q;
 }
 
 // Calculate grand total from all items
+// Only includes items that have a valid amount (quantity provided)
 export function calculateGrandTotal(items) {
     return items.reduce((sum, item) => {
-        return sum + calculateRowTotal(item.rate, item.quantity);
+        const total = calculateRowTotal(item.rate, item.quantity);
+        // Only add if total is a valid number (not null)
+        return sum + (total !== null ? total : 0);
     }, 0);
 }
 

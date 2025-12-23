@@ -42,12 +42,11 @@
 /* Desktop - Side panel */
 @media (min-width: 1024px) {
     .preview-container {
-        position: sticky;
-        top: 100px;
-        max-height: calc(100vh - 120px);
-        overflow: auto;
+        /* Removed sticky/overflow to allow main page scroll control (sticky handled in App.css) */
         border: 1px solid var(--color-border);
         box-shadow: var(--shadow-md);
+        /* Ensure it doesn't overlap header if sticky */
+        position: relative;
     }
 
     .preview-fullscreen {

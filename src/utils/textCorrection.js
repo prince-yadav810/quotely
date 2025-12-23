@@ -41,13 +41,19 @@ export function applyCorrections(text, matches) {
 }
 
 // Gemini API for text enhancement
-export async function enhanceText(text, apiKey) {
+// Helper function to sleep for a given duration
+const sleep = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+
+export async function enhanceText(text, apiKey, retryCount = 0) {
+    const MAX_RETRIES = 3;
+    const BASE_DELAY = 2000; // 2 seconds
+
     if (!text || text.trim().length < 5) return text;
     if (!apiKey) return text; // Fallback to raw text if no API key
 
     try {
         const response = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
             {
                 method: 'POST',
                 headers: {
@@ -69,7 +75,15 @@ Text to fix: "${text}"`
             }
         );
 
-        if (!response.ok) throw new Error('Gemini API request failed');
+        // Handle rate limiting with retry
+        if (response.status === 429 && retryCount < MAX_RETRIES) {
+            const delay = BASE_DELAY * Math.pow(2, retryCount); // Exponential backoff: 2s, 4s, 8s
+            console.log(`Rate limited. Retrying in ${delay / 1000}s... (attempt ${retryCount + 1}/${MAX_RETRIES})`);
+            await sleep(delay);
+            return enhanceText(text, apiKey, retryCount + 1);
+        }
+
+        if (!response.ok) throw new Error(`Gemini API request failed with status ${response.status}`);
 
         const data = await response.json();
         const enhanced = data?.candidates?.[0]?.content?.parts?.[0]?.text;
@@ -119,12 +133,51 @@ export async function enhanceAllText(data, apiKey) {
     return enhanced;
 }
 
-// Get API key from localStorage
-export function getApiKey() {
-    return localStorage.getItem('gemini_api_key') || '';
-}
+// Generate a short work summary for PDF filename using Gemini
+export async function generateWorkSummary(descriptions, apiKey) {
+    if (!descriptions || !apiKey) return '';
 
-// Save API key to localStorage
-export function saveApiKey(key) {
-    localStorage.setItem('gemini_api_key', key);
+    try {
+        const response = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash-lite:generateContent?key=${apiKey}`,
+            {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    contents: [{
+                        parts: [{
+                            text: `Create a very short (2-4 words max) summary of this work description for a filename. Use only letters, no special characters. Return ONLY the summary, nothing else.
+
+Work descriptions: "${descriptions}"`
+                        }]
+                    }],
+                    generationConfig: {
+                        temperature: 0.1,
+                        maxOutputTokens: 20
+                    }
+                })
+            }
+        );
+
+        if (!response.ok) return '';
+
+        const data = await response.json();
+        const summary = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+
+        if (summary) {
+            // Clean up: remove special chars, trim, replace spaces with hyphens
+            return summary
+                .replace(/[^a-zA-Z0-9\s]/g, '')
+                .trim()
+                .replace(/\s+/g, '-')
+                .substring(0, 30); // Max 30 chars
+        }
+
+        return '';
+    } catch (error) {
+        console.warn('Failed to generate work summary:', error);
+        return '';
+    }
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import './NotesTerms.css';
 
 export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
@@ -6,6 +6,35 @@ export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
     const [newTerm, setNewTerm] = useState('');
     const [editingNote, setEditingNote] = useState(null);
     const [editingTerm, setEditingTerm] = useState(null);
+
+    // Menu state: { type: 'note' | 'term', index: number } | null
+    const [activeMenu, setActiveMenu] = useState(null);
+    const menuRef = useRef(null);
+
+    // Close menu when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event) => {
+            if (menuRef.current && !menuRef.current.contains(event.target)) {
+                setActiveMenu(null);
+            }
+        };
+
+        if (activeMenu) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+        };
+    }, [activeMenu]);
+
+    const toggleMenu = (type, index, e) => {
+        e.stopPropagation();
+        if (activeMenu && activeMenu.type === type && activeMenu.index === index) {
+            setActiveMenu(null);
+        } else {
+            setActiveMenu({ type, index });
+        }
+    };
 
     // Notes handlers
     const addNote = () => {
@@ -17,6 +46,7 @@ export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
 
     const removeNote = (index) => {
         setNotes(prev => prev.filter((_, i) => i !== index));
+        setActiveMenu(null);
     };
 
     const updateNote = (index, value) => {
@@ -34,6 +64,7 @@ export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
 
     const removeTerm = (index) => {
         setTerms(prev => prev.filter((_, i) => i !== index));
+        setActiveMenu(null);
     };
 
     const updateTerm = (index, value) => {
@@ -77,26 +108,44 @@ export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
                                 ) : (
                                     <>
                                         <span className="item-text">{note}</span>
-                                        <div className="item-actions">
+                                        <div className="item-menu-container">
                                             <button
-                                                className="btn btn-icon btn-sm"
-                                                onClick={() => setEditingNote(index)}
-                                                title="Edit"
+                                                className={`btn btn-icon btn-sm menu-trigger ${activeMenu?.type === 'note' && activeMenu?.index === index ? 'active' : ''}`}
+                                                onClick={(e) => toggleMenu('note', index, e)}
                                             >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                                                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <circle cx="12" cy="12" r="1" />
+                                                    <circle cx="12" cy="5" r="1" />
+                                                    <circle cx="12" cy="19" r="1" />
                                                 </svg>
                                             </button>
-                                            <button
-                                                className="btn btn-icon btn-sm btn-danger"
-                                                onClick={() => removeNote(index)}
-                                                title="Remove"
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M18 6L6 18M6 6l12 12" />
-                                                </svg>
-                                            </button>
+
+                                            {activeMenu?.type === 'note' && activeMenu?.index === index && (
+                                                <div className="dropdown-menu" ref={menuRef}>
+                                                    <button
+                                                        className="dropdown-item"
+                                                        onClick={() => {
+                                                            setEditingNote(index);
+                                                            setActiveMenu(null);
+                                                        }}
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                                                            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                        </svg>
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        className="dropdown-item text-danger"
+                                                        onClick={() => removeNote(index)}
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M18 6L6 18M6 6l12 12" />
+                                                        </svg>
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </>
                                 )}
@@ -143,26 +192,44 @@ export default function NotesTerms({ notes, setNotes, terms, setTerms }) {
                                 ) : (
                                     <>
                                         <span className="item-text">{term}</span>
-                                        <div className="item-actions">
+                                        <div className="item-menu-container">
                                             <button
-                                                className="btn btn-icon btn-sm"
-                                                onClick={() => setEditingTerm(index)}
-                                                title="Edit"
+                                                className={`btn btn-icon btn-sm menu-trigger ${activeMenu?.type === 'term' && activeMenu?.index === index ? 'active' : ''}`}
+                                                onClick={(e) => toggleMenu('term', index, e)}
                                             >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
-                                                    <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <circle cx="12" cy="12" r="1" />
+                                                    <circle cx="12" cy="5" r="1" />
+                                                    <circle cx="12" cy="19" r="1" />
                                                 </svg>
                                             </button>
-                                            <button
-                                                className="btn btn-icon btn-sm btn-danger"
-                                                onClick={() => removeTerm(index)}
-                                                title="Remove"
-                                            >
-                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                                    <path d="M18 6L6 18M6 6l12 12" />
-                                                </svg>
-                                            </button>
+
+                                            {activeMenu?.type === 'term' && activeMenu?.index === index && (
+                                                <div className="dropdown-menu" ref={menuRef}>
+                                                    <button
+                                                        className="dropdown-item"
+                                                        onClick={() => {
+                                                            setEditingTerm(index);
+                                                            setActiveMenu(null);
+                                                        }}
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7" />
+                                                            <path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z" />
+                                                        </svg>
+                                                        Edit
+                                                    </button>
+                                                    <button
+                                                        className="dropdown-item text-danger"
+                                                        onClick={() => removeTerm(index)}
+                                                    >
+                                                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                                            <path d="M18 6L6 18M6 6l12 12" />
+                                                        </svg>
+                                                        Delete
+                                                    </button>
+                                                </div>
+                                            )}
                                         </div>
                                     </>
                                 )}

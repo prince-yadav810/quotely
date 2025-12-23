@@ -25,39 +25,41 @@ export function formatDate(dateString) {
     });
 }
 
+// Generate PDF filename in format: ClientName-WorkSummary-Quotation-{CompanyShortName}.pdf
+export function generatePDFFilename(clientName, workSummary, companyShortName = 'VFW') {
+    const parts = [];
+
+    // Add client name (clean it up)
+    if (clientName && clientName.trim()) {
+        const cleanName = clientName
+            .trim()
+            .replace(/[^a-zA-Z0-9\s]/g, '')
+            .replace(/\s+/g, '-')
+            .substring(0, 30);
+        parts.push(cleanName);
+    } else {
+        parts.push('Client');
+    }
+
+    // Add work summary (if available)
+    if (workSummary && workSummary.trim()) {
+        parts.push(workSummary);
+    }
+
+    // Add fixed suffix with company short name
+    parts.push(`Quotation-${companyShortName}`);
+
+    return parts.join('-') + '.pdf';
+}
+
 // Download as PDF (using browser print)
+// Note: Browser will use the document title for the filename
 export function downloadPDF() {
     window.print();
 }
 
-// Download as HTML
-export function downloadHTML(previewElement, quotationNumber) {
-    if (!previewElement) return;
-
-    const html = `
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Quotation - ${quotationNumber}</title>
-  <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-  </style>
-</head>
-<body>
-  ${previewElement.innerHTML}
-</body>
-</html>`;
-
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `${quotationNumber}.html`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+// Set document title for PDF filename (call before printing)
+export function setPDFTitle(clientName, workSummary, companyShortName) {
+    const filename = generatePDFFilename(clientName, workSummary, companyShortName).replace('.pdf', '');
+    document.title = filename;
 }
